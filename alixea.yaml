@@ -1,0 +1,15 @@
+alixeaVersion: v1.0
+components:
+  - name: Astro
+    identifier: docs
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    folder: /
+    env:
+      include:
+        - '*'
+        # The console that lists the components and add-ons the docs describe (src/elements/api.ts)
+        - name: VITE_API_URL
+          value: https://alixea.dev
+        - name: API_KEY
+          value: ''
+addons: []

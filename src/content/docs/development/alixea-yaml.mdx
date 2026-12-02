@@ -1,0 +1,386 @@
+---
+title: alixea.yaml
+description: Reference of the alixea.yaml file that lists the components, add-ons and development environment of a project.
+---
+
+`alixea.yaml` sits at the root of the project's repository. It lists the components and add-ons a deployment runs and
+sets up the development environment. Each component comes from a package, a Git repository that holds its image, chart
+and defaults, so the file stays short.
+
+```yaml
+alixeaVersion: v1.0
+development:
+  env:
+    include:
+      - postgres.*
+components:
+  - name: Odoo
+    identifier: odoo
+    package: https://github.com/alixea-erp/component-odoo#19.0
+    env:
+      include:
+        - postgres.POSTGRES_HOST:HOST
+        - postgres.POSTGRES_PORT:PORT
+        - postgres.POSTGRES_USER:POSTGRES_USER
+        - postgres.POSTGRES_PASSWORD:POSTGRES_PASSWORD
+  - name: Astro
+    identifier: astro
+    folder: /website
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    env:
+      include:
+        - odoo.APP_INTERNAL_ENDPOINT:ODOO_URL
+addons:
+  - name: PostgreSQL
+    identifier: postgres
+    package: https://github.com/alixea-erp/addon-postgres#v18.7
+```
+
+| Key | What it holds |
+| --- | --- |
+| `alixeaVersion` | Always `v1.0`. Required. |
+| [`components`](#components-and-addons) | The components the deployment runs |
+| [`addons`](#components-and-addons) | The add-ons, such as the database |
+| [`development`](#development) | The development environment |
+
+## Apply a change
+
+Saving the file changes nothing in the deployment. Alixea checks the file a few seconds after you save it and lists
+the difference as pending changes. To apply them:
+
+- Run [`alixea apply`](/development/cli#alixea-apply) in the development environment.
+- Or open the deployment in the console and click **Apply Changes** under **Pending Changes** on the **Overview** page.
+
+[`alixea status`](/development/cli#alixea-status) shows what is pending, and what is wrong when the file has an error.
+An unknown key in a component or in `development` is an error.
+
+## `components` and `addons`
+
+Both lists take entries with the same keys. To add an entry, take it from the component's page in these docs or from
+[`alixea components`](/development/cli#alixea-components), then apply.
+
+In a development deployment, applying creates the folder of a new component from the component's starter files. This
+happens only when the folder does not exist yet, so apply before you write code there. A component at the root of the
+repository never gets starter files.
+
+| Key | Required | What it holds |
+| --- | --- | --- |
+| [`name`](#name) | Yes | The name shown in the console |
+| [`identifier`](#identifier) | Yes | The unique id of the component |
+| [`package`](#package) | Yes | The package and its version |
+| [`folder`](#folder) | No | Where the component's code lives in the repository |
+| [`hosts`](#hosts) | No | Ports and public addresses |
+| [`env`](#env) | No | Environment variables to import or set |
+| [`containerCommands`](#containercommands) | No | Start commands |
+| [`initScript`](#initscript) | No | Shell that runs as root at every start |
+| [`preBuildScript`](#prebuildscript) | No | Shell that runs as root before a build |
+| [`prebuildImage`](#prebuildimage) | No | Another image to run |
+
+### `name`
+
+The name shown in the console.
+
+### `identifier`
+
+The id of the component. It must be unique in the file. Use lowercase letters, numbers and dashes. It starts and ends
+with a letter or a number and is at most 53 characters long.
+
+You use the identifier everywhere: in the `alixea` commands, in imports such as `postgres.POSTGRES_USER`, and in the
+internal address of the component, such as `http://app.odoo:8069`. Without [`folder`](#folder), it is also the folder
+name.
+
+### `package`
+
+The url of the package repository, then `#`, then the version. The version is a Git tag or a branch.
+
+```yaml
+package: https://github.com/alixea-erp/component-odoo#19.0
+```
+
+A version that does not exist makes the file fail. `alixea status` then names the versions that exist.
+`alixea components <query>` lists them too.
+
+### `folder`
+
+The folder of the component's code in the repository. The path starts with `/`: `/website`, or `/` for the root of the
+repository. Without it the folder is `/<identifier>`.
+
+Set it when the code already lives in a folder with another name.
+
+### `hosts`
+
+The ports of the component and how they are reached. Every package declares its own hosts. Use `hosts` to change one
+or to add one.
+
+```yaml
+components:
+  - name: Astro
+    identifier: astro
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    hosts:
+      # Change the port of the host the package declares
+      - identifier: app
+        port: 8080
+      # Add a host that only other components can reach
+      - identifier: metrics
+        name: Metrics
+        port: 9100
+        endpoint: false
+```
+
+| Key | What it holds |
+| --- | --- |
+| `identifier` | The id of the host. The same id as a host of the package changes that host. A new id adds a host. Without it the id is `port-<port>`. |
+| `name` | The label shown in the console |
+| `port` | The port the app listens on in the container |
+| `endpoint` | `true` gives the host a public HTTPS address. `false` keeps it inside the deployment. A new host is public unless you say `false`. |
+
+Each entry needs at least one key. A public host gets a generated address. Change it, or add your own domain, under
+**Endpoints** on the **Setup** page of the deployment. See [Custom domains](/platform/custom-domains).
+
+The host identifier names the variables its addresses are published as. See
+[Addresses of other components](#addresses-of-other-components).
+
+:::note
+Odoo, Astro, Bun, FastAPI, Metabase, n8n, Node.js and TanStack Start accept `hosts`. On a package that does not, such
+as the PostgreSQL add-on, the file fails with `modifying hosts are not supported for this component`.
+:::
+
+### `env`
+
+A component does not see the variables of other components. Import the ones it needs under `env.include`, or set a
+value of your own there.
+
+#### Import from other components
+
+Each entry is a pattern of the form `<component>.<VARIABLE>`. A `*` matches any text.
+
+```yaml
+env:
+  include:
+    - postgres.*
+    - postgres.POSTGRES_USER:DB_USER
+    - path: postgres.POSTGRES_PASSWORD
+      name: DB_PASSWORD
+```
+
+| Entry | Imports |
+| --- | --- |
+| `'*'` | Every variable of every other component. Quote it, a bare `*` is not valid YAML. |
+| `postgres.*` | Every variable of `postgres` |
+| `postgres.POSTGRES_*` | The variables of `postgres` that start with `POSTGRES_` |
+| `post*` | Every variable of every component whose identifier starts with `post` |
+| `postgres.POSTGRES_USER` | One variable |
+| `postgres.POSTGRES_USER:DB_USER` | One variable, under the name `DB_USER` |
+| `path:` and `name:` | The same as the line above, written as two keys |
+
+A component imports from the other components, never from itself. An entry that matches nothing imports nothing and
+gives no error. [`alixea describe <component>`](/development/cli#alixea-describe) lists the variables a component has
+and where each one comes from.
+
+#### Addresses of other components
+
+Every host of a component is published as variables that other components can import:
+
+| Variable | Example value | Use it for |
+| --- | --- | --- |
+| `<HOST>_INTERNAL_ENDPOINT` | `http://app.odoo:8069` | Calls between components. They stay inside the deployment. |
+| `<HOST>_ENDPOINT` | The public `https://` address | Links for browsers and anything outside the deployment |
+
+`<HOST>` is the host identifier in capitals with dashes as underscores: `app` gives `APP_ENDPOINT`, `admin-ui` gives
+`ADMIN_UI_ENDPOINT`.
+
+- Only a host with a declared `port` has an internal endpoint.
+- Only a public host has `<HOST>_ENDPOINT`.
+- The internal endpoint exists for imports only. The component does not get its own. Other components and
+  [`development.env`](#developmentenv) import it, and a wildcard such as `odoo.*` includes it.
+- The internal address is for server-side code. A browser cannot reach it.
+
+`alixea describe <component>` lists the addresses of a component with the names to import them by.
+
+#### Compose values from imports
+
+A value can refer to another variable of the component with `${VARIABLE}`, also one it imports. Use this to build a
+url or a connection string from what another component publishes:
+
+```yaml
+components:
+  - name: Astro
+    identifier: astro
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    env:
+      include:
+        - odoo.APP_INTERNAL_ENDPOINT:ODOO_URL
+        - name: ODOO_CATALOG_URL
+          value: '${ODOO_URL}/api/catalog/products'
+```
+
+Do not write an address such as `http://app.odoo:8069` into a value. It holds the identifier, the service name and
+the port of another component, and it breaks when one of them changes. Import the address instead.
+
+A `${VARIABLE}` the component does not have stays in the value as it is written.
+
+#### Static values
+
+An entry with `name` and `value` sets a variable of the component. The name starts with a letter or `_` and holds
+letters, numbers and `_`.
+
+```yaml
+env:
+  include:
+    - name: APP_ENV
+      value: staging
+```
+
+The value is the same in every deployment of the project. For a value that differs per deployment, or a secret, set
+it on the **Environment** page of the deployment instead. Nothing in the file is secret: it is in the repository.
+
+#### Which value wins
+
+When several sources set the same name, the last one in this list wins:
+
+1. The address of a host of the component
+2. A parameter from the **Setup** page
+3. A static value in `alixea.yaml`
+4. A default of the package
+5. An import
+6. A value set on the **Environment** page
+
+### `containerCommands`
+
+The commands the container starts with, in place of the defaults of the package. Each one runs in `/bin/sh -c`.
+
+```yaml
+components:
+  - name: Astro
+    identifier: astro
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    containerCommands:
+      developmentStart: bun run dev -- --host
+      productionStart: bun start
+```
+
+| Key | Used in |
+| --- | --- |
+| `developmentStart` | Development deployments |
+| `productionStart` | Staging and production deployments |
+
+Odoo, Astro, Bun, FastAPI, Node.js and TanStack Start read these. Other packages ignore them.
+
+### `initScript`
+
+Shell that runs as root every time a container of the component starts, in every stage, before the app. The app then
+runs as user `1000`. Use it for system packages the app needs.
+
+```yaml
+components:
+  - name: Astro
+    identifier: astro
+    package: https://github.com/alixea-erp/component-astro#v7.4.13
+    initScript: |
+      apt-get update && apt-get install -y --no-install-recommends imagemagick
+```
+
+- There is no `Dockerfile` in the project. Staging and production build your code on the deployment, in the image of
+  the package. `initScript` is how you add to that image.
+- It also runs in the build, after [`preBuildScript`](#prebuildscript) and before the build command.
+- It runs on every start, so keep it fast and safe to repeat.
+- If it fails, the container does not start.
+
+Astro, Bun, FastAPI, Node.js and TanStack Start run it. Odoo, Metabase, n8n and the add-ons do not.
+
+### `preBuildScript`
+
+Shell that runs as root in the build only, before `initScript` and the build command. Use it for tools the build
+needs but the running app does not.
+
+```yaml
+components:
+  - name: FastAPI
+    identifier: api
+    package: https://github.com/alixea-erp/component-fastapi#v0.165.0
+    preBuildScript: |
+      apt-get update && apt-get install -y --no-install-recommends build-essential
+```
+
+Only staging and production build, so it never runs in a development deployment. The same components run it as
+`initScript`. A change to either script starts a new build. See [Git and builds](/development/git-and-builds).
+
+### `prebuildImage`
+
+An image to run the component from in place of the image its package names. You rarely need it. A url that ends in
+`:[tag]` gets the tag `main`.
+
+## `development`
+
+Sets up the development environment: the container with your editor and terminal. It shares the `/app` folder with
+the components but has its own tools and its own variables.
+
+```yaml
+development:
+  env:
+    include:
+      - postgres.*
+      - odoo.APP_INTERNAL_ENDPOINT:ODOO_URL
+      - name: APP_ENV
+        value: development
+  initCommands:
+    - apt-get update
+    - apt-get install -y imagemagick
+```
+
+:::caution
+Applying a change to `development` restarts the development environment. Running processes stop, and tools you
+installed outside `/app` and the home folder are gone.
+:::
+
+### `development.env`
+
+The variables your terminal has. The syntax is the same as [`env`](#env) of a component: imports, renamed imports,
+static values and `${VARIABLE}`. It imports from every component and add-on.
+
+No variable of a component is imported by default. Import the database's variables here to run `psql` or a migration
+from the terminal.
+
+Run `printenv` to see the variables. [`alixea describe`](/development/cli#alixea-describe) lists each one with the
+component it comes from.
+
+### `development.initCommands`
+
+A list of commands that run as root every time the development environment starts. Use them for tools your own work
+needs.
+
+- They run in order, in one `bash` script that stops at the first command that fails.
+- They run on every start, so make them safe to repeat.
+- Their output is in `/var/log/supervisor/alixea-init.log` in the development environment.
+
+They install nothing in the components. For a package a component needs, use its [`initScript`](#initscript).
+
+## Placeholders
+
+Alixea fills in these placeholders in the environment values of components and add-ons when the deployment starts:
+
+| Placeholder | Value |
+| --- | --- |
+| `{alixea-ai-gateway-url}` | The address of the AI gateway, `http://core.alixea/ai-core-proxy` |
+| `{alixea-ai-gateway-token}` | The AI gateway token of this deployment |
+
+```yaml
+env:
+  include:
+    - name: AI_GATEWAY_URL
+      value: '{alixea-ai-gateway-url}'
+    - name: AI_GATEWAY_TOKEN
+      value: '{alixea-ai-gateway-token}'
+```
+
+They also work in a value you set on the **Environment** page. They are not filled in under `development.env`: the
+development environment already has `ALIXEA_AI_API_BASE_URL` and `ALIXEA_AI_TOKEN`. See
+[AI gateway](/development/ai-gateway).
+
+## See also
+
+- [The alixea command](/development/cli)
+- [Components](/development/components) and [Add-ons](/development/add-ons)
+- [Git and builds](/development/git-and-builds)
+- [AI gateway](/development/ai-gateway)

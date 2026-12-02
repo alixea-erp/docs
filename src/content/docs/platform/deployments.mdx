@@ -1,0 +1,67 @@
+---
+title: Deployments
+description: How to create, enable, disable, resize, clone and delete a deployment, and what each page of a deployment is for.
+---
+
+A deployment is one running copy of a project. See [How Alixea works](/platform/how-alixea-works) for the idea behind it.
+
+## Create a deployment
+
+Open the project and choose **Create Deployment**. The form has these parts:
+
+- **General**: the name and the stage. The stage cannot be changed later.
+- **Size**: the server the deployment runs on. You can change it later on the **Setup** page. The deployment must be disabled first.
+- **Repository**: the branch the deployment takes its code from.
+- One section per component and add-on, with its settings.
+
+New deployments are created in the project's region.
+
+## Enable and disable
+
+A deployment is either **Enabled** or **Disabled**. A disabled deployment does not run, and its data stays on its disk.
+
+When you enable a deployment you choose how long it runs: 1 hour, 8 hours, 12 hours or **Run forever**. With a time limit it shuts down by itself. While it runs you can add more time.
+
+To stop a deployment, switch it off. A staging or production deployment asks you to confirm with **Disable Deployment**.
+
+On the **Setup** page, under **Endpoints**, you can turn on **Allow Enabling Deployment from its Endpoints**. A visitor who opens the address of the disabled deployment then gets a switch to enable it.
+
+## The pages of a deployment
+
+| Page | What it shows |
+| --- | --- |
+| **Overview** | The state of the deployment and its components. |
+| **Develop** | The editor, the AI chat and a preview. Development deployments only. |
+| **Logs** | The output of each component. |
+| **Terminal** | A shell in the development environment or in a component. |
+| **Repository & Git** | The branch, the builds and Git access. |
+| **Environment** | The environment variables of each component. |
+| **Backups** | Automatic backups, snapshots and restore. |
+| **Setup** | Name, size, endpoints, component settings, cloning and deleting. |
+
+Changes on the **Setup** page take effect when you choose **Save Changes**.
+
+## Clone a deployment
+
+A clone is a new deployment with a copy of everything, files and data included.
+
+1. Open **Setup** and choose **Clone this deployment**.
+2. Confirm with **Clone Deployment**.
+3. Edit the name, stage and size of the new deployment and create it.
+
+Disable the deployment before you clone it. A clone of a running deployment can miss data that was being written.
+
+A development deployment can only be cloned to another development deployment. Staging and production deployments can be cloned to any stage.
+
+## Delete a deployment
+
+Open **Setup**, go to **Actions** and choose **Delete Deployment**.
+
+- Turn on **Prevent Deletion** to block deleting by mistake. It has to be turned off again before the deployment can be deleted.
+- Snapshots of the deployment are kept in the project. Tick **Also delete the snapshots** to remove them too.
+
+## See also
+
+- [Backups and restore](/platform/backups)
+- [Storage](/platform/storage)
+- [Custom domains](/platform/custom-domains)

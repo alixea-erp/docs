@@ -1,0 +1,95 @@
+---
+title: Your own Odoo modules
+description: Where your own Odoo modules live, how to develop and install them, and how they reach staging and production.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Your own modules live in your project's repository. You write them in a development deployment and push them to staging and production.
+
+## Where your modules live
+
+Your modules are in the Odoo component's folder of the repository. A module is a top-level folder there that has a `__manifest__.py`. Odoo ignores everything else in the folder.
+
+In the development environment the folder is under `/app`, for example `/app/odoo`. The Odoo container has the same folder at `/mnt/extra-addons`, so Odoo sees your edits at once.
+
+## Add a module in development
+
+<Steps>
+
+1. Create the module's folder in the Odoo folder, with its `__manifest__.py`.
+
+2. Install the module under Apps in Odoo. A new module is never installed by itself.
+
+3. After you change the module, upgrade it under Apps in Odoo, or with `odoo -u <module>` in the Odoo container.
+
+</Steps>
+
+To run a command in the Odoo container from the development environment, put `alixea exec odoo --` in front of it. Here `odoo` is the component's identifier in `alixea.yaml`.
+
+To check an Odoo API, read the source that runs. It is in the Odoo container at `/var/lib/odoo/code/current/odoo`.
+
+## Work on another repository of modules
+
+To work on another repository of modules, such as an OCA repository, clone it into a top-level folder of the Odoo folder. Then restart Odoo with `alixea restart odoo`.
+
+When Odoo starts, it finds the modules in every top-level folder of the Odoo folder. A module in your clone wins over a module of the same name in a module set.
+
+The folder's name may only hold letters, digits, `.`, `_` and `-`.
+
+You need access to the repository. For a private one, add it under **Also authenticated for** on the deployment's **Repository & Git** page. See [Git and builds](/development/git-and-builds).
+
+## Staging and production
+
+Staging and production run the commit the deployment is on. The Odoo folder of that commit is mounted read-only at `/mnt/extra-addons`. Nothing is built.
+
+Every push to the deployment's branch restarts Odoo.
+
+- A push that changes the files of an installed module upgrades that module.
+- A push that changes none of your module files is a plain restart.
+- A new module is not installed by itself. Install it under Apps in Odoo.
+
+To choose when a commit goes live, use **Pin to a commit** on the deployment's **Repository & Git** page.
+
+If the upgrade fails, Odoo goes back to the commit and the database from before. The Odoo card on the **Overview** page shows **Update failed**, and the **Update** row under **Show details** names the module. Push a fix, which is a new attempt.
+
+:::tip
+Upgrade the module in development before you push. An upgrade that fails there fails in staging and production too.
+:::
+
+## What is not supported
+
+- **Extra Python packages.** A Python package a module needs has to be in Alixea's Odoo image. Ask Alixea to add it.
+- **`initScript` and `preBuildScript`.** These settings of `alixea.yaml` do nothing for the Odoo component.
+- **Installing a new module automatically.** You install it in Odoo yourself, in every deployment.
+
+## Tools for AI agents
+
+The Odoo folder of your project comes with an `AGENTS.md` and a set of skills in `.agents/skills/`. Agents that scan that folder, such as Codex, OpenCode, Cursor and Copilot, list the skills when they start in the Odoo folder.
+
+| Skill | Read it before you touch |
+| --- | --- |
+| `odoo-18`, `odoo-19`, `odoo-20` | Any module file. Pick the one for your series, which `odoo --version` prints in the Odoo container. |
+| `odoo-guidelines` | Anything in a module outside `static/`: manifest, models, controllers, views, data, access rights, tests. |
+| `odoo-web-guidelines` | Anything under a module's `static/`: JavaScript, Owl templates, SCSS. |
+| `odoo-security` | `sudo()`, raw SQL, `eval`, controllers, public methods, access rights. |
+| `odoo-review` | A review of a diff, a pull request or a module. |
+| `odoo-scss-check` | Any `.scss` file. |
+
+`odoo-guidelines`, `odoo-web-guidelines`, `odoo-security` and `odoo-review` are Odoo's own skills and describe Odoo 20.0. Parts of them are wrong for 18.0 and 19.0. The skill of your series lists the differences, and it wins where they disagree.
+
+After you change SCSS, run the check in the Odoo container:
+
+```sh
+alixea exec odoo -- python3 /mnt/extra-addons/.agents/skills/odoo-scss-check/check_scss.py
+```
+
+Odoo compiles SCSS with libsass, which rejects parts of modern Sass. Without the check, the error shows only in the browser and breaks the styling of the whole bundle.
+
+## See also
+
+- [Odoo on Alixea](/platform/odoo)
+- [The development environment](/development/environment)
+- [Git and builds](/development/git-and-builds)
+- [AI chat and agents](/development/ai-chat)
+- [The `alixea` command](/development/cli)

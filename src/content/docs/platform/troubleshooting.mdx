@@ -1,0 +1,77 @@
+---
+title: Troubleshooting
+description: What to check first when a deployment does not work, and fixes for common problems with starting, updates, builds, Git, SSH, domains and disk space.
+---
+
+## Start here
+
+Most problems show in one of three places.
+
+1. **Overview** of the deployment. It shows the state of every component. **Show details** on a component shows more.
+2. **Logs**. Pick the component and read the last lines before the error.
+3. The development environment, if the deployment has one:
+
+```sh
+alixea status            # what runs and what needs attention
+alixea logs <component>  # what a component says
+alixea events            # why a container restarts or does not start
+```
+
+Then ask what changed last. A push, a setting, `alixea.yaml` or a DNS record is the usual cause.
+
+## The deployment does not start
+
+- Check that it is **Enabled**. A deployment with a time limit shuts down by itself.
+- If the console says you reached the limit of running deployments, disable one you do not need.
+- A new deployment needs a few minutes for its first start.
+
+## A change in alixea.yaml does nothing
+
+The file is not applied by itself. The deployment shows pending changes until you choose **Apply Changes** in the console or run `alixea apply`.
+
+## Odoo did not update
+
+The Odoo card on the **Overview** page shows **Update failed**, and Odoo runs the previous versions. **Show details** names the module that failed.
+
+See [When an update fails](/platform/odoo#when-an-update-fails).
+
+## A push did not reach staging or production
+
+- The deployment's status says **Build failed**. The previous version keeps running. Open **Overview**, choose **Show details** on the component and read the **Build** section.
+- The deployment is pinned to a commit. New pushes are not built until it follows its branch again.
+- The deployment has no git user who can read the repository.
+
+See [Git and builds](/development/git-and-builds).
+
+## Git push or pull fails in the development environment
+
+The message from Git says what is wrong. Most often the git user has to reconnect GitHub, or the repository is not on the list the deployment may reach.
+
+See [Git in the development environment](/development/git-and-builds#git-in-the-development-environment).
+
+## SSH does not connect
+
+- Your profile needs an SSH key. See [Add an SSH key](/development/environment#add-an-ssh-key).
+- Copy the command again with **Connect via SSH**.
+- The deployment must be enabled, and it must be a development deployment.
+- If SSH warns that the host key changed, remove the old entry with `ssh-keygen -R <host>` and connect again.
+
+## A custom domain does not work
+
+- Compare your DNS records with the ones under **Custom Domain Setup** on the **Setup** page.
+- A root domain such as `example.com` is not supported at the moment. Use a subdomain.
+- DNS changes can take a while to reach everyone.
+
+## The disk is full
+
+The **Server** card on the **Overview** page shows how full the disk is. Make it larger with **Resize**. See [Storage](/platform/storage).
+
+## The AI chat does not answer
+
+- The deployment must be enabled.
+- If the chat says the agent is starting for more than a few minutes, restart the deployment.
+- If the balance of the account is used up, the chat takes no new messages.
+
+## Getting your data back
+
+If something was deleted or broken, restore a backup or a snapshot from before it happened. See [Backups and restore](/platform/backups).

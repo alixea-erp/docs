@@ -1,0 +1,107 @@
+---
+title: Odoo on Alixea
+description: The Odoo versions Alixea runs, what module sets are, automatic updates and what to do when one fails.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Odoo runs as a component of your deployment. Its database is the PostgreSQL add-on of the same deployment.
+
+## Versions
+
+Alixea offers Odoo `18.0`, `19.0` and `20.0`. A version is an Odoo series. Inside a series, updates bring you new builds of Odoo and new versions of the module sets. Moving to another series is a [major upgrade](#major-upgrades).
+
+## What the Setup page shows
+
+Open the deployment and go to the **Setup** page. Odoo has three groups of settings there.
+
+| Group | What it holds |
+| --- | --- |
+| **Admin login** | The password of the Odoo user `admin`. It is also Odoo's master password for the database manager. It is set when the database is created and cannot be edited here. Change it in Odoo after your first login. |
+| **Modules** | The **Update automatically** switch and the module sets. |
+| **Database** | **Database name**, **Role** and **Role password**. A new database name starts Odoo on a new, empty database. |
+
+The Odoo card on the **Overview** page shows the same admin password. If you changed the password in Odoo, use your new one.
+
+## Module sets
+
+A module set is a collection of Odoo modules that Alixea releases in versions. When a set is on, you can install its modules under Apps in Odoo. A set that is on shows its version, such as `19.0/20261130`.
+
+| Set | What it is | In a new deployment |
+| --- | --- | --- |
+| **Alixea Generic** | Alixea's own general modules. | On |
+| **Alixea Finance** | Alixea's modules for finance, payroll, e-invoicing and Nordic accounting integrations. | On |
+| **Odoo Enterprise** | Odoo's Enterprise modules. Turning it on installs `web_enterprise`. | Off |
+| **OCA modules** | A selection of community modules from OCA. Turning it on installs nothing. | Off |
+
+**Odoo Enterprise** and **OCA modules** exclude each other. While one is on, the other shows **Not available together with** and its name. Turn one off before you turn the other on.
+
+## Turn a set on or off
+
+The deployment and Odoo must be running. Otherwise the list is greyed out.
+
+<Steps>
+
+1. On the **Setup** page, find the set under **Modules** and flip its switch.
+
+2. If you turn a set off, Alixea asks Odoo which of the set's modules are installed. With none installed, confirm with **Turn off**.
+
+3. Click **Save Changes**. Odoo restarts.
+
+</Steps>
+
+A set cannot be turned off while any of its modules is installed in Odoo. The console then lists the installed modules. Uninstall them in Odoo first, then try again.
+
+:::caution
+Uninstalling a module in Odoo deletes its data.
+:::
+
+If the console says the set could not be checked, Odoo is probably still starting or updating. Try again in a moment.
+
+## Automatic updates
+
+**Update automatically** is in the **Modules** group and is on in a new deployment.
+
+- **On:** the deployment moves to new versions of Odoo and its module sets at night. A stopped deployment gets them at its next start.
+- **Off:** the deployment stays on the versions it has.
+- **Switched on:** the deployment updates when you save.
+
+Odoo restarts for an update and is down until it is done. Visitors see a page that says Odoo is updating. The page reloads by itself.
+
+## When an update fails
+
+The database is put back as it was, and Odoo starts on the previous versions.
+
+On the **Overview** page the Odoo card shows **Update failed**. Click **Show details** to see the **Update** row with the reason, for example:
+
+```text
+Automatic update failed: module sale_custom. Odoo runs the previous versions.
+```
+
+**Logs** in that row opens the full output of the upgrade.
+
+What you can do:
+
+- **Fix the cause.** It is usually one of your own modules or a customised view that no longer fits the new code. In development, fix the module and restart Odoo. In staging and production, push the fix.
+- **Wait.** Automatic updates stay on after a failure. The next new version is a new attempt. A restart with nothing changed is not.
+- **Free disk space.** If the reason says the new code could not be copied to the disk, the disk is probably full. Free some space or [grow the disk](/platform/storage), then restart Odoo.
+- **Restore a backup** if you find a problem days later.
+
+## Going back to an older version
+
+Versions only move forward. Alixea never moves a deployment to an older version of Odoo or of a module set.
+
+The way back is to [restore a backup](/platform/backups) from before the update. It brings the old versions with it.
+
+## Major upgrades
+
+An upgrade from one series to the next, such as `18.0` to `19.0`, is not automatic. It is done by hand, as a project of its own.
+
+Changing the version of the Odoo component does not upgrade your database. The update fails and the database is put back as it was. Change the version back.
+
+## See also
+
+- [Your own Odoo modules](/development/odoo-modules)
+- [Backups](/platform/backups)
+- [Storage](/platform/storage)
+- [Troubleshooting](/platform/troubleshooting)

@@ -1,0 +1,155 @@
+---
+title: Mail
+description: How a deployment sends and receives mail on its own mail domain, with the limits and the rules for changing the domain's name.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Every deployment has its own mail domain, such as `k7m2qx9a.mail.alixea.app`. The deployment can send from any address on it, and it receives mail to any address on it. Odoo uses it with nothing to set up.
+
+## Find the mail domain
+
+Open the deployment and go to the **Setup** page. The **Mail domain** field is at the end of the **Endpoints** section.
+
+The first part is eight random characters. You can [change it](#change-the-mail-domain) to a name of your own.
+
+In Odoo, the same domain shows under **Settings**, in the setting **Alixea Mail**.
+
+## Send mail
+
+Each deployment has an SMTP relay. Only the containers of the deployment can reach it.
+
+| Setting | Value |
+| --- | --- |
+| Host | `core.alixea` |
+| Port | `2525` |
+| User name and password | None |
+| Encryption | None |
+
+Odoo sends through the relay by itself. Its module `alixea_mail` creates the outgoing mail server **Alixea** when Odoo starts.
+
+Any other app can use plain SMTP:
+
+```ts
+import nodemailer from 'nodemailer';
+
+const transporter = nodemailer.createTransport({
+  host: 'core.alixea',
+  port: 2525,
+});
+
+await transporter.sendMail({
+  // Put your deployment's own mail domain here
+  from: 'Shop <sales@k7m2qx9a.mail.alixea.app>',
+  to: 'user@example.com',
+  subject: 'Your order',
+  text: 'Thank you for your order.',
+});
+```
+
+Copy the mail domain from the **Setup** page into your app's settings.
+
+### The sender address
+
+- A `From` address on the deployment's mail domain is kept as it is, with its display name.
+- Any other `From` address is replaced with `notifications@` the mail domain. The display name stays. The original address moves to `Reply-To`, unless the message already has one.
+
+### Sending limits
+
+The limits count recipients, not messages. A message to 30 people counts as 30. All deployments of an account share the hourly and daily limits.
+
+| Limit | Value |
+| --- | --- |
+| Recipients in a day, per account | 1,000 |
+| Recipients in an hour, per account | 200 |
+| Recipients in one message | 50 |
+| Size of one message, attachments included | 5 MB |
+
+The hour and the day follow the clock in UTC.
+
+### Over the limit
+
+The relay answers with an SMTP error. The text names the reason.
+
+| Answer | When | What to do |
+| --- | --- | --- |
+| `451` with `rate limited` | The account is over its hourly or daily limit. | Send it again later. |
+| `451` with `sending paused` | Sending is [paused](#when-sending-is-paused). | Send it again once the pause is lifted. |
+| `550` with `too many recipients` | The message has more than 50 recipients. | Split it. |
+| `552` | The message is larger than 5 MB. | Make it smaller. |
+
+Odoo keeps a message that got `451` in its queue and tries again later.
+
+## Receive mail
+
+Mail to any address on the mail domain reaches the deployment. You do not create mailboxes.
+
+### Odoo
+
+Odoo receives the mail through the module `alixea_mail`. It is part of the **Alixea Generic** module set, which is on in a new deployment. Keep that set on.
+
+The module makes the mail domain Odoo's alias domain. Each message then goes where Odoo's aliases send it: a new lead, a ticket, or a reply in the right conversation. A message that no alias, record or catchall takes is dropped.
+
+To send with another mail server, archive the **Alixea** outgoing server in Odoo. It stays archived.
+
+### While the deployment is stopped
+
+Incoming mail waits and is delivered when the deployment runs again. A message waits up to 14 days. After that it is lost.
+
+### What is not delivered
+
+- Spam and messages with a virus are dropped.
+- A deployment receives up to 500 messages an hour. Messages over that are dropped.
+- Mail for a deleted deployment is not delivered.
+
+## Change the mail domain
+
+Any member of the account can change the first part of the mail domain.
+
+<Steps>
+
+1. Open the deployment and go to the **Setup** page.
+2. Under **Mail domain**, click **Change**.
+3. Type the new name and click **Change Domain**.
+
+</Steps>
+
+The change is saved at once.
+
+Rules for the name:
+
+- 3 to 40 characters.
+- Lowercase letters `a` to `z`, digits and dashes.
+- It starts and ends with a letter or a digit, and has no two dashes in a row.
+- `bounce`, `www`, `smtp`, `imap`, `mx` and `mail` are reserved.
+- A name that another deployment has, or had before, cannot be used. A name this deployment had before can be taken back.
+
+What happens after the change:
+
+- Components that get `ALIXEA_MAIL_DOMAIN` restart with the new domain. Odoo moves its aliases to it.
+- Mail to the old domain still arrives for 30 days.
+
+:::caution
+Update the addresses you have given out, and the ones typed into templates and signatures. Addresses on the old domain stop working 30 days after the change.
+:::
+
+## When sending is paused
+
+Alixea pauses a deployment's sending when too much of its mail fails. It looks at the messages the deployment sent in the last 24 hours, once there are at least 50:
+
+- More than 10% of them bounced for good, for example because the address does not exist.
+- More than 0.3% of them were marked as spam by the people who got them.
+
+While sending is paused, the relay answers `451` with `sending paused`. Receiving keeps working. A pause does not end by itself. Only Alixea's staff can lift it.
+
+To stay clear of a pause, send only to addresses you know are valid, and send newsletters only to people who asked for them.
+
+## Your company's own domain
+
+Sending and receiving on your company's own domain, such as `sales@yourcompany.com`, is not available through Alixea yet. A [custom domain](/platform/custom-domains) changes the web address of a deployment, not its mail domain.
+
+## See also
+
+- [Odoo on Alixea](/platform/odoo)
+- [Custom domains](/platform/custom-domains)
+- [Troubleshooting](/platform/troubleshooting)

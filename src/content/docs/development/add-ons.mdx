@@ -1,0 +1,37 @@
+---
+title: Add-ons
+description: The add-ons a project can run, such as the PostgreSQL database, and how components use them.
+---
+
+import ElementList from "../../../components/ElementList.astro"
+import ElementOverview from "../../../components/ElementOverview.astro"
+
+An add-on is a service the components of a project use, such as a database. You do not write code in an add-on.
+
+:::note
+An add-on is only reachable from inside its deployment. It has no public address.
+:::
+
+## Use an add-on from a component
+
+A component does not see an add-on's settings by itself. Import them in `alixea.yaml`:
+
+```yaml
+components:
+  - name: Bun
+    identifier: bun
+    package: https://github.com/alixea-erp/component-bun#v1.4.5
+    env:
+      include:
+        - postgres.*
+```
+
+See [env in alixea.yaml](/development/alixea-yaml#env) for the import patterns.
+
+## Add-ons
+
+<ElementList type={'addon'}/>
+
+***
+
+<ElementOverview type={'addon'}/>

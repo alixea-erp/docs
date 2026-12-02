@@ -1,0 +1,36 @@
+---
+title: Custom domains
+description: How to use your own domain for a deployment, and how to set the parent domain of a project's addresses.
+---
+
+Every deployment gets addresses by itself. You can replace them with your own domain.
+
+## Use your own domain for a deployment
+
+1. Open the deployment's **Setup** page and go to **Endpoints**.
+2. Choose **Use Custom Domain** and enter the domain for each endpoint.
+3. The console now lists the DNS records you need under **Custom Domain Setup**. Create them at your DNS provider exactly as shown.
+4. Choose **Save Changes**.
+
+The certificate for the domain is created for you once the DNS records are in place.
+
+:::caution
+A root domain such as `example.com` cannot be used at the moment. Use a subdomain such as `www.example.com` or `erp.example.com`.
+:::
+
+To go back, choose **Use Auto-Generated Endpoints**.
+
+## What changes when you switch
+
+The old addresses stop working when the domain of a deployment changes. Update any saved links, and any other system that calls the deployment.
+
+## The parent domain of a project
+
+The addresses Alixea generates for the deployments of a project share one parent domain. You can set your own in the project's **Options**, under **Parent Domain**.
+
+A deployment can still get a custom domain of its own when the project has a parent domain.
+
+## See also
+
+- [Deployments](/platform/deployments)
+- [Mail](/platform/mail) for the mail domain of a deployment

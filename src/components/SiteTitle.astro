@@ -1,0 +1,25 @@
+---
+import type { Props } from '@astrojs/starlight/props';
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<Default {...Astro.props}><slot /></Default>
+<a href="https://alixea.ai" id="alixea-link"> <Icon name="external" /> alixea.ai</a>
+
+<style>
+  #alixea-link {
+    display: block;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-white);
+    text-decoration: none;
+
+    svg {
+      transform: translate(2px, 3px);
+    }
+  }
+
+  #alixea-link:hover {
+    color: var(--sl-color-gray-2);
+  }
+</style>

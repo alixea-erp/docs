@@ -1,0 +1,53 @@
+---
+title: Storage
+description: How the disk of a deployment works, where to see how full it is, and how to make it larger.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A deployment has one disk. All its components and add-ons keep their data on it. In a development deployment the code and the home directory of the development environment are on it too.
+
+## Starting size
+
+A new deployment starts with 5 GiB. It starts larger when one of its components asks for more. A deployment with Odoo starts with 10 GiB.
+
+A clone gets the disk size of the deployment it was cloned from. A deployment created from a restore point gets the disk size of the restore point.
+
+## See the usage
+
+Open the deployment and go to the **Overview** page. The **Server** card shows **Disk**: the space in use and the size of the disk, in GiB.
+
+The names below the bar show what uses the space: each component, **Code** and **Home** for the development environment, and **Other** for the rest. Hover a name to see its size. These sizes are estimates.
+
+## Make the disk larger
+
+<Steps>
+
+1. Open the deployment and go to the **Overview** page.
+2. In the **Server** card, select **Resize** next to **Disk**.
+3. In the **Resize Disk** dialog, move the slider to the new size.
+4. Select **Resize**.
+
+</Steps>
+
+- The largest size is 200 GiB.
+- A running deployment keeps running. It gets the new space without a restart.
+- A stopped deployment gets the new space when it starts next.
+- A larger disk costs more.
+
+:::caution
+The disk cannot be made smaller. A restore does not shrink it either: the deployment keeps the larger of its own size and the size of the restore point.
+:::
+
+A resize is not possible while the deployment is being cloned or restored, or shortly after another resize. The **Resize** button or the dialog says when to try again.
+
+## Data of removed components
+
+When you remove a component from a deployment, its data stays on the disk and keeps using space. Alixea does not delete it.
+
+A restore point from before the removal brings the component back with its data. See [Backups and restore](/platform/backups).
+
+## See also
+
+- [Backups and restore](/platform/backups)
+- [Deployments](/platform/deployments)

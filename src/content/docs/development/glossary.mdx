@@ -1,0 +1,40 @@
+---
+title: Glossary
+description: The words Alixea uses, such as deployment, stage, component, module set and restore point.
+---
+
+**Account**: The owner of projects. An account has members.
+
+**Add-on**: A service the components of a project use, such as the PostgreSQL database. See [Add-ons](/development/add-ons).
+
+**alixea.yaml**: The file in the root of a project's repository that lists its components and add-ons. See [alixea.yaml](/development/alixea-yaml).
+
+**Backup**: A copy of a deployment's disk that Alixea takes by itself, once a day. See [Backups and restore](/platform/backups).
+
+**Build**: What staging and production do with a new commit before they run it. See [Git and builds](/development/git-and-builds).
+
+**Component**: A part of a project that runs an application or your own code, such as Odoo. See [Components](/development/components).
+
+**Console**: The Alixea web app, where you manage projects and deployments.
+
+**Deployment**: One running copy of a project, with its own server, disk and addresses. See [Deployments](/platform/deployments).
+
+**Development environment**: The container of a development deployment with the code, a terminal and the tools to work on it. See [Development environment](/development/environment).
+
+**Endpoint**: A public address of a component.
+
+**Git user**: The member whose GitHub access a deployment uses. See [Git and builds](/development/git-and-builds).
+
+**Module set**: A collection of Odoo modules that Alixea releases in versions, such as Alixea Finance. See [Odoo on Alixea](/platform/odoo#module-sets).
+
+**Pending changes**: Changes in `alixea.yaml` that the deployment has not applied yet.
+
+**Pin**: To keep a deployment on one commit, so new pushes are not built.
+
+**Project**: One system, with its repository and its deployments. See [How Alixea works](/platform/how-alixea-works).
+
+**Restore point**: A backup or a snapshot. A deployment can be brought back to it.
+
+**Snapshot**: A copy of a deployment's disk that you take by hand. It is kept until you delete it.
+
+**Stage**: What a deployment is for. Development, staging or production.

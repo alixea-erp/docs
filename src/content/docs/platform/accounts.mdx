@@ -1,0 +1,134 @@
+---
+title: Accounts and sign-in
+description: How you sign up and log in to the Alixea console, manage your sign-in methods and sessions, and invite people to an account.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+You log in to the console with GitHub, with a link sent to your email, or with a passkey. Alixea has no passwords.
+
+## Sign up and log in
+
+The login page offers three methods. The sign-up page offers the first two, because a passkey belongs to an existing user.
+
+| Method | How it works |
+| --- | --- |
+| **Continue with GitHub** | You approve the login on GitHub. Your GitHub account needs a verified primary email. |
+| **Continue with email** | Alixea sends a link to your address. It is valid for 5 minutes. |
+| **Log in with a passkey** | Your browser asks for your fingerprint, face or device PIN. You add the passkey in your profile first. After an email login the console may offer to add one. |
+
+The emailed link opens a page with two choices:
+
+- Click **Log in** to log in in the browser that opened the link.
+- Type the six-digit code it shows into the page where you asked for the link. Use this when you opened the email on another device.
+
+If there is no user for your address yet, the page offers **Create account**.
+
+Single sign-on is not available yet. The **Single sign-on (SSO)** button asks you to contact sales.
+
+:::note
+Sign-up can be limited to approved email addresses. If the page says your address may not sign up, Alixea has to add the address first. An invite to an account does not change this.
+:::
+
+## What needs GitHub
+
+The code of a project lives in a GitHub repository. Without a connected GitHub account you can log in and join accounts, but you cannot:
+
+- create a project
+- import a repository
+- create a deployment of a project that has a repository
+- apply pending changes to a deployment of such a project
+
+Connect GitHub in the settings, or click **Connect GitHub** where the console asks for it.
+
+## Sign-in methods
+
+Open the user menu and choose **Profile**. The **Sign-in methods** section lists your email, GitHub and your passkeys.
+
+| Method | What you can do |
+| --- | --- |
+| **Email** | **Change** it. Alixea sends a code to the new address. Login links go there once you type the code. |
+| **GitHub** | **Connect** it, or **Remove** it. |
+| **Passkey** | **Add** one, rename it or remove it. Add another for a second device or password manager. |
+
+You always keep one way to log in:
+
+- Your email cannot be removed, only changed.
+- GitHub cannot be removed while it is your only way to log in. That is the case while your email shows as not confirmed.
+- A passkey can always be removed, because you can still get a login link by email.
+
+Changing your email, adding a passkey and removing a method need a login from the last day. If your login is older, the section shows a **Log in again** button.
+
+### When you remove GitHub
+
+- You can no longer log in with GitHub, and Alixea can no longer reach your repositories.
+- You are removed as the git user of every deployment where you were it. The dialog lists them. Such a deployment builds no new commits until another member assigns themselves on its **Repository & Git** page.
+- Connecting GitHub again does not assign you back.
+
+If GitHub stops accepting Alixea's access, the console shows a **Reconnect GitHub** button.
+
+## Sessions
+
+Each login on a device is a session. The **Sessions** section of your profile lists them with the browser, the system, the IP address and when each was last used. Your current session is marked **(this device)**.
+
+- To end another session, click **Log out this device** next to it. That device is logged out at its next request.
+- To end the current session, open the user menu and choose **Log Out**.
+
+A session ends after 30 days without use. Using it starts the 30 days again.
+
+## Accounts and members
+
+Projects and billing belong to an account. You get an account of your own when you sign up, and you can be a member of several. Switch between them with the account switcher in the navigation, where **Create New Account** makes another one.
+
+Every member can open every project and deployment of the account.
+
+### Roles
+
+| Role | What they can do |
+| --- | --- |
+| **Member** | Works with the account's projects and deployments. |
+| **Admin** | The same, and also renames the account, invites and removes members, changes roles and deletes the account. |
+
+An account always has at least one admin. The last admin cannot leave, be removed or be made a member.
+
+### Invite someone
+
+Only an admin can invite.
+
+<Steps>
+
+1. Open the account and go to the **Options** tab.
+2. In the **Members** section, click **Invite Users**.
+3. Type an email address. Press Enter to add more addresses.
+4. Click **Send Invite**.
+
+</Steps>
+
+Each address gets an email with a link. The invite is valid for one week. Until it is used, it shows in the **Members** list, where **Remove** withdraws it.
+
+### Accept an invite
+
+<Steps>
+
+1. Open the link in the email.
+2. Log in or sign up with the address the invite was sent to. Use the email link, or a GitHub account that address belongs to.
+3. Click **Join Account**.
+
+</Steps>
+
+Only the invited address can accept. If you are logged in with another address, log out and log in with the invited one, or ask for an invite to the address you use.
+
+You join as a **Member**. An admin can make you an admin afterwards. Your own projects are not shared with the account you join.
+
+### Remove a member or leave
+
+- An admin removes a member with **Remove** next to the member in the **Members** list, and changes a role with the menu beside it.
+- To leave an account, go to its **Options** tab and click **Leave Account** in the **Actions** section.
+
+A person who leaves or is removed is also taken off as the git user of the account's deployments. See [Git and builds](/development/git-and-builds).
+
+## See also
+
+- [How Alixea works](/platform/how-alixea-works)
+- [Git and builds](/development/git-and-builds)
+- [The development environment](/development/environment) for SSH keys, which you add in the **Authentication** section of your profile

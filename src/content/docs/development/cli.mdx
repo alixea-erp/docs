@@ -1,0 +1,348 @@
+---
+title: The alixea command
+description: Reference of the alixea command that inspects and controls a deployment from its development environment.
+---
+
+Every development environment has the `alixea` command. It works on the deployment you are in. It shows what runs
+and how it is configured, reads logs and Kubernetes events, runs commands in the containers, restarts components and
+applies the changes you made to `alixea.yaml`.
+
+The development environment is its own container. The components run in other containers. All of them share the code
+in `/app`, so a file you edit is the file the components run. Use `alixea exec` when a command needs the runtime or the
+variables of a component.
+
+```bash
+alixea status          # is everything running?
+alixea describe        # what is in this deployment, and which variables do I have?
+alixea logs odoo       # what does the component say?
+```
+
+Run `alixea` with no arguments to list the commands. `alixea help <command>` and `alixea <command> --help` show the
+options and examples of one command.
+
+The command works only in the development environment. A component's container cannot call it.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| [`alixea status`](#alixea-status) | Components, pods, addresses, pending changes and problems |
+| [`alixea describe [component]`](#alixea-describe) | Configuration: folders, addresses, variables and where they come from |
+| [`alixea logs <component>`](#alixea-logs) | Recent logs of a component, or a live stream |
+| [`alixea events [component]`](#alixea-events) | Kubernetes events: why a pod restarts or does not start |
+| [`alixea exec <component>`](#alixea-exec) | A shell, or one command, in a container |
+| [`alixea restart <component>`](#alixea-restart) | Restart a component and wait for the new pod |
+| [`alixea apply`](#alixea-apply) | Apply the pending `alixea.yaml` changes |
+| [`alixea components [query]`](#alixea-components) | Components and add-ons you can add, with versions and the `alixea.yaml` entry |
+| [`alixea agents init`](#alixea-agents-init) | Set up your own AI clients for this deployment |
+
+## Name a component, pod or container
+
+`<component>` is the `identifier` of a component or add-on in `alixea.yaml`, such as `odoo` or `postgres`. That is
+all most commands need. Alixea picks the running pod and the main container of the component.
+
+`logs`, `exec` and `restart` also take a pod after the component. Give the full pod name or the name of its workload,
+such as `db` for `db-58d74c785f-w99xt`. When a component has several pods and you name none, `logs` says on stderr
+which pod it picked.
+
+`logs` and `exec` take a container after the pod. `-c <container>` picks a container without naming the pod:
+
+```bash
+alixea logs odoo -c odoo-init
+```
+
+## JSON output and exit codes
+
+Every command takes `--json` and then prints JSON in place of text. `logs` prints one JSON object per line.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Done |
+| `1` | An error. The message is on stderr. With `--json` it is an object with `error` and sometimes `details`. |
+| `2` | `restart` or `apply` did its work, but a component was not ready in time or failed |
+| other | `exec` exits with the exit code of the command it ran |
+
+If a command answers `This command is not supported by the core of this deployment yet`, stop and start the
+deployment.
+
+## `alixea status`
+
+The state of the whole deployment:
+
+- The deployment with its state: `ok`, `warning`, `error` or `unknown`.
+- **Pending changes**: what in `alixea.yaml` is not applied yet, or the error in the file.
+- Every component with its state, folder, public urls and internal addresses.
+- The pods of each component with phase, readiness, restarts and age.
+- **Problems** in plain words, such as a container in `CrashLoopBackOff`, an image that cannot be pulled, an error in
+  `alixea.yaml` or a domain problem.
+
+| Component state | Meaning |
+| --- | --- |
+| `ok` | Every pod runs and is ready |
+| `starting` | A pod is not ready yet |
+| `problem` | A pod is crash looping or cannot pull its image |
+| `no pods` | Nothing runs |
+
+A component that is starting is not a problem. `No problems detected.` means there is nothing to look into.
+
+```bash
+alixea status
+alixea status --json
+```
+
+## `alixea describe`
+
+The configuration the deployment runs with. This is what was applied, not the file on disk.
+
+Without a component it lists the components with their folders, the variables of your development environment with
+the component each one comes from, and the init commands.
+
+```bash
+alixea describe
+```
+
+With a component it shows:
+
+- Its folder, public urls and internal addresses.
+- Its addresses as the names other components import them by, such as `odoo.APP_INTERNAL_ENDPOINT`.
+- Its main container, image and volumes with their size and use.
+- The start commands set in `alixea.yaml`.
+- Its parameters and connection strings.
+- Every environment variable with its origin.
+
+| Origin | Where the value comes from |
+| --- | --- |
+| `endpoint of the component` | The public address of one of its hosts |
+| `parameter from "Setup" tab` | A parameter on the **Setup** page of the deployment |
+| `static value in alixea.yaml` | A `name` and `value` entry under `env.include` |
+| `default from the component` | A default of the package |
+| `imported from <component>.<NAME>` | An import under `env.include` |
+| `set in "Environment" tab` | A value set on the **Environment** page |
+| `built-in` | A variable the platform adds |
+
+```bash
+alixea describe postgres
+alixea describe postgres --reveal
+```
+
+Secret values are masked. `--reveal` shows them.
+
+## `alixea logs`
+
+The last 200 lines of a component's log. `alixea log` is the same command.
+
+```bash
+alixea logs odoo
+alixea logs odoo --follow
+alixea logs odoo --since 10m
+alixea logs odoo --previous
+alixea logs odoo --all-containers
+```
+
+| Option | What it does |
+| --- | --- |
+| `-f`, `--follow` | Stream new lines as they come |
+| `-n`, `--lines <number>` | Number of lines, `0` for all. The default is 200, or all with `--since` or `--since-time`. |
+| `--since <duration>` | Only lines newer than `30s`, `10m`, `2h` or `1d` |
+| `--since-time <timestamp>` | Only lines after an RFC 3339 timestamp, such as `2026-01-31T12:00:00Z` |
+| `--timestamps` | A timestamp on every line |
+| `-p`, `--previous` | The log of the container instance that ran before, for example after a crash |
+| `--all-containers` | Every container of the pod, init containers too. Each line starts with the container name. |
+| `-c`, `--container <name>` | One container |
+| `-q`, `--quiet` | Do not say which pod was picked |
+
+`--since` and `--since-time` do not go together. Neither do `-c` and `--all-containers`.
+
+With `--json` each line is an object with `message`, plus `ts` with `--timestamps` and `container` with
+`--all-containers`.
+
+## `alixea events`
+
+The Kubernetes events of the deployment, oldest first: pods scheduled and started, images pulled, probes that fail,
+containers that back off. Look here when a pod never starts and its log is empty.
+
+```bash
+alixea events
+alixea events odoo --since 10m
+alixea events -w
+alixea events -n 20
+```
+
+| Option | What it does |
+| --- | --- |
+| `--since <duration>` | Only events seen within `30s`, `10m`, `2h` or `1d` |
+| `-w`, `--warnings` | Only warnings |
+| `-n`, `--limit <number>` | Keep the newest events. The default is 100, the most is 1000, `0` means all. |
+
+Without a component it shows the events of every component. A component that does not exist gives an error with the
+names that do.
+
+## `alixea exec`
+
+Runs something in a container of a component. Without a command it opens a shell. With a command after `--` it runs
+that command and exits with its exit code.
+
+```bash
+alixea exec odoo
+alixea exec odoo -- ls /mnt/extra-addons
+alixea exec odoo -u 0
+alixea exec astro -- sh -c 'npm run build && ls dist'
+cat dump.sql | alixea exec postgres -- psql -U postgres
+```
+
+The command runs as it is, without a shell. For pipes, `&&` or the variables of the container, wrap it in
+`sh -c '...'`. The single quotes keep your own terminal from expanding anything first.
+
+| Option | What it does |
+| --- | --- |
+| `-c`, `--container <name>` | Another container than the main one |
+| `-u`, `--user <uid[:gid]>` | Run as this numeric user, such as `0` for root or `1000:1000` |
+| `-t`, `--tty` | Force a terminal for a single command, for example `top` |
+| `--no-tty` | No terminal |
+| `--no-stdin` | Do not pass your input to the command |
+
+A shell gets a terminal and a single command does not, unless you say otherwise. Input you pipe in reaches the
+command.
+
+With `--json` you must give a command. The answer is one object with `pod`, `container`, `exitCode`, `stdout` and
+`stderr`. Output over 8 MB is cut and the object has `truncated: true`.
+
+:::tip
+Code dependencies such as npm or pip packages live in `/app`, so you can install them from your own terminal or with
+`alixea exec`. A system package you install with `alixea exec` is gone when the component restarts. Put it in the
+component's [`initScript`](/development/alixea-yaml#initscript). For a tool you need only in your own terminal, use
+[`development.initCommands`](/development/alixea-yaml#developmentinitcommands).
+:::
+
+## `alixea restart`
+
+Deletes the pod of a component. The deployment creates a new one at once, and the command waits until it runs and
+is ready.
+
+```bash
+alixea restart odoo
+alixea restart odoo --timeout 300
+alixea restart odoo --no-wait
+alixea restart odoo --all
+```
+
+| Option | What it does |
+| --- | --- |
+| `-a`, `--all` | Restart every pod of the component |
+| `--no-wait` | Return at once |
+| `--timeout <seconds>` | How long to wait, from 1 to 600. The default is 120. |
+
+When no new pod is ready in time, the command says so and exits with code `2`. The old pod is gone by then, so check
+`alixea status` and `alixea events <component>`.
+
+## `alixea apply`
+
+Applies the pending changes of `alixea.yaml`: added and removed components and add-ons, changed versions, variables,
+hosts and scripts. It does what the **Apply Changes** button on the **Overview** page of the deployment does.
+
+```bash
+alixea status              # "Pending changes" lists what would be applied
+alixea apply
+alixea apply --timeout 600
+alixea apply --no-wait
+```
+
+| Option | What it does |
+| --- | --- |
+| `--no-wait` | Return right after applying |
+| `--timeout <seconds>` | How long to wait for the components, from 10 to 600. The default is 300. |
+
+What happens:
+
+1. Alixea checks `alixea.yaml` a few seconds after each save. `apply` right after a save waits for that check, up to
+   45 seconds, so it applies the file as it is now.
+2. It applies the changes. When nothing is pending, or the file has an error, it stops with a message and exit code `1`.
+3. It waits until every new and changed component is ready and every removed one is gone.
+4. It lists each component with its state, folder and public url, and prints notices about what applying did.
+
+| Component state | Meaning |
+| --- | --- |
+| `ready` | Deployed and ready |
+| `starting` | Not ready when the time ran out |
+| `failed` | A new pod crashes or cannot pull its image |
+| `removed` | Gone |
+| `removing` | Not gone yet when the time ran out |
+
+When a component failed or was not ready in time, the command exits with code `2`.
+
+The change is made as the user assigned to the deployment, under **Git Configuration** on its **Repository & Git**
+page. When the project has no repository, it is made as the user who created the deployment. With a repository and
+no assigned user, `apply` stops and asks you to assign yourself.
+
+### Add a component
+
+In a development deployment, applying creates the folder of a new component, `/app/<identifier>` or its `folder`,
+from the starter files of the component. This happens only when the folder does not exist yet. So add the entry,
+apply, and then build on the starter.
+
+When the folder exists already, it stays as it is and the component gets no starter files. Both `alixea status` and
+`alixea apply` tell you which of the two will happen.
+
+:::caution
+A change to `development` in `alixea.yaml` restarts the development environment when you apply it. Running processes
+stop, and tools installed outside `/app` and the home folder are gone. `alixea apply` then answers at once and does
+not wait for the components. Check them with `alixea status` when the environment is back.
+:::
+
+## `alixea components`
+
+The components and add-ons you can add to `alixea.yaml`, with their newest version.
+
+```bash
+alixea components             # everything you can add
+alixea components odoo        # versions and the alixea.yaml entry of Odoo
+alixea components database    # everything that matches "database"
+```
+
+The query is an identifier, a name or a few words. For up to three matches the command shows the details of each:
+the package, the versions, the variables other components can import from it, the add-ons it needs, and the entry to
+paste into `alixea.yaml`. More matches come as a table. No match is an error.
+
+The entry includes the add-ons the component needs, such as the database of Odoo. Leave out the ones your
+`alixea.yaml` already has. Use a version from the list: a version that does not exist makes `alixea.yaml` fail.
+
+## `alixea agents init`
+
+Sets up the AI clients you bring into the development environment. It adds the Alixea MCP server,
+`http://core.alixea/mcp`, and a pointer to the instructions in `/etc/alixea/AGENTS.md`.
+
+| Client | Files |
+| --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md`, `~/.claude.json` |
+| Codex | `~/.codex/AGENTS.md`, `~/.codex/config.toml` |
+| Gemini CLI | `~/.gemini/GEMINI.md`, `~/.gemini/settings.json` |
+| VS Code | `~/.vscode-server/data/User/mcp.json`, the MCP server only |
+| Cursor and other clients on your own machine, with `--project` | `/app/AGENTS.md`, `/app/.cursor/mcp.json` |
+
+```bash
+alixea agents init
+alixea agents init --project
+alixea agents init --force
+```
+
+| Option | What it does |
+| --- | --- |
+| `--project` | Also write `AGENTS.md` and `.cursor/mcp.json` into the project |
+| `--force` | Set up every client again, also the ones you changed |
+| `-q`, `--quiet` | Say nothing when there was nothing to do |
+
+- The command keeps your settings and adds only what is missing. It leaves a settings file it cannot read alone.
+- It runs every time the development environment starts, and it sets up each client only once. If you remove the
+  MCP server from a client, it stays removed. `--force` adds it back.
+- A component that has an MCP server of its own gets an entry in the same clients.
+- Restart the AI client after the command wrote a file.
+
+OpenCode comes with the development environment and Alixea sets it up. It needs nothing from you. See
+[AI chat](/development/ai-chat).
+
+## See also
+
+- [The development environment](/development/environment)
+- [alixea.yaml](/development/alixea-yaml)
+- [AI chat](/development/ai-chat)
+- [Troubleshooting](/platform/troubleshooting)

@@ -1,0 +1,11 @@
+/* Tailwind 4 with Starlight (https://starlight.astro.build/guides/css-and-tailwind/) */
+@layer base, starlight, theme, components, utilities;
+
+@import '@astrojs/starlight-tailwind';
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* The colours are Alixea's tokens, set on Starlight's variables in custom.css */
+@theme {
+  --font-sans: 'Manrope';
+}

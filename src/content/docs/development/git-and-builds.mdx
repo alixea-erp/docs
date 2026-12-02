@@ -1,0 +1,108 @@
+---
+title: Git and builds
+description: How Git access works in the development environment, how a push is built in staging and production, and how to pin a deployment to a commit.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+A project keeps its code in a GitHub repository. Each deployment follows one branch of it.
+
+- In a development deployment the code is a Git working copy in `/app`. You commit, push, pull and switch branches there with `git`. The console does not change the branch of a development deployment.
+- In staging and production you pick the branch under **Repository** on the deployment's **Repository & Git** page. The deployment switches as soon as you confirm.
+
+## Git in the development environment
+
+`git push` and `git pull` work without setting up credentials. Git uses the GitHub access of the deployment's git user. That is the person shown under **Git Configuration** on the **Repository & Git** page.
+
+- GitHub treats every push as the git user's. Branch rules apply to them.
+- Commits are made in the git user's name.
+- The access covers the project's repository and the repositories the git user adds to the list. It covers nothing else.
+- Public repositories clone without it.
+
+:::caution
+Everyone who works in the development environment can push as the git user. That includes teammates in a terminal and AI agents.
+:::
+
+To become the git user, connect GitHub to your account and click **Assign Self**. A new git user starts with the switch on and an empty repository list.
+
+### Authenticate Git and other repositories
+
+Only the git user can change these two settings, because they grant that person's GitHub access.
+
+- **Authenticate Git** is on by default. Turn it off and Git asks for credentials, which you provide yourself. Commits are still made in the git user's name. A change takes about a minute to reach the development environment.
+- **Add Access to Another Repository** adds a repository to the list **Also authenticated for**. Git then pushes and pulls that repository the same way. The list holds up to 50 repositories.
+
+### Use your own credentials
+
+These go straight to GitHub and do not use the git user's access:
+
+- An SSH remote, such as `git@github.com:owner/repo.git`.
+- A remote URL that carries your own token.
+- Any remote, once **Authenticate Git** is off.
+
+### Git LFS
+
+Git LFS does not work through the automatic access. Use an SSH remote for a repository with LFS files.
+
+### When GitHub access has lapsed
+
+When GitHub no longer accepts the git user's connection, Git commands in the development environment fail with a message that says the git user has to reconnect GitHub.
+
+- The git user sees a notice in the console's sidebar and clicks **Reconnect GitHub**. The same is in their settings under **Sign-in methods**, as **Reconnect** in the GitHub row.
+- If that person is away, another member clicks **Assign Self** on the **Repository & Git** page.
+
+A git user who leaves the account or removes GitHub from their sign-in methods is removed from the deployment. Assign a new one.
+
+## Builds in staging and production
+
+Staging and production build your code on the deployment itself. Development does not build. It runs the working copy.
+
+When you push to the deployment's branch, the deployment fetches the commit and runs each component's build command, with the deployment's environment variables. When the new version is ready, it replaces the running one. Until then the current version keeps serving.
+
+A commit is built once. A restart reuses the build. A changed environment variable builds the commit again.
+
+The deployment reads the repository with the git user's GitHub access. Without a git user who can read the repository, new commits are not built.
+
+### What the build runs
+
+Each component brings its own build command. The JavaScript components install the dependencies and run the `build` script of `package.json`, with the package manager that `packageManager` in `package.json` or your lockfile names. FastAPI installs the dependencies. Odoo builds nothing: the push brings your modules to the deployment. The [component pages](/development/components) have the details.
+
+Your repository holds no Dockerfile and no GitHub Action for this. To install system packages, set a script on the component in `alixea.yaml`:
+
+- `initScript` runs as root every time a container of the component starts, the build included.
+- `preBuildScript` runs as root in the build only, before the build command.
+
+See [alixea.yaml](/development/alixea-yaml).
+
+### When a build fails
+
+The previous version keeps running. The deployment's status says **Build failed**, and **Repository & Git** in the sidebar gets a badge.
+
+<Steps>
+
+1. Open the deployment's **Overview** page.
+2. Click **Show details** on the component.
+3. Read the **Build** section. It shows the state, the commit and the end of the build log. **Logs** opens the whole log.
+4. Push a fix, or click **Rebuild** to build the same commit again.
+
+</Steps>
+
+A failed build is not tried again by itself. The **Build** section shows only while the deployment runs.
+
+### Pin a deployment to a commit
+
+The **Builds** section on the **Repository & Git** page says what the deployment builds: **Following** its branch, or **Pinned to** a commit.
+
+- **Pin to a commit** lists the latest 50 commits of the branch. Pick one and the deployment builds and runs it. Pin an older commit to roll back.
+- While a deployment is pinned, new pushes are not built.
+- **Follow `<branch>`** goes back to the newest commit of the branch.
+
+The commit list is read with your own GitHub access, so you need access to the repository.
+
+## See also
+
+- [The development environment](/development/environment)
+- [alixea.yaml](/development/alixea-yaml)
+- [Components](/development/components)
+- [Developing Odoo modules](/development/odoo-modules)
+- [Troubleshooting](/platform/troubleshooting)

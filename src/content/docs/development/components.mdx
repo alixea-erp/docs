@@ -1,0 +1,27 @@
+---
+title: Components
+description: The components a project can run, and how to add one.
+---
+
+import ElementList from "../../../components/ElementList.astro"
+import ElementOverview from "../../../components/ElementOverview.astro"
+
+A component is a part of the project that runs an application or your own code. Odoo is a component. So is a website or a small service that works with Odoo's data.
+
+Each component has a folder in the repository and runs in its own container.
+
+## Add a component
+
+1. In the development environment, run `alixea components` to see what is available. `alixea components odoo` prints the entry for one of them.
+2. Add the entry to the `components` list in `alixea.yaml`.
+3. Run `alixea apply`, or choose **Apply Changes** in the console.
+
+Apply before you write code in the new component's folder. The starting files are only created when the folder does not exist yet.
+
+## Components
+
+<ElementList type={'component'}/>
+
+***
+
+<ElementOverview type={'component'}/>

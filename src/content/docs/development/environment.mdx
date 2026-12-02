@@ -1,0 +1,62 @@
+---
+title: Development environment
+description: The ways to work on the code of a development deployment, in the browser, over SSH or from your own editor.
+---
+
+A development deployment has a development environment. It is a container with the project's code, a terminal and the tools to work on it. The components of the deployment run next to it and use the same code, so a saved change shows at once.
+
+Staging and production deployments have no development environment.
+
+## The Develop page
+
+Open a development deployment and go to **Develop**. It has three views:
+
+- **Code** is an editor in the browser.
+- **Prompt** is the [AI chat](/development/ai-chat).
+- **Preview** shows the running application.
+
+The menu next to **Code** has more ways to work:
+
+- **Cloud IDE** is the editor in the browser.
+- **Open in VS Code**, **Open in Cursor** and **Open in Zed** open the deployment in that editor on your computer.
+- **Connect via SSH** copies the SSH command of the development environment.
+
+## Add an SSH key
+
+SSH and the editors on your computer need an SSH key in your profile. You add it once.
+
+1. Open your settings and find **SSH Keys** under **Authentication**.
+2. Choose **Add New SSH Key**.
+3. Give it a **Description** and paste your **Public Key**.
+
+If you have no key yet, create one on your computer:
+
+```sh
+ssh-keygen -t ed25519
+```
+
+The public key is the file that ends in `.pub`. Never paste the private key.
+
+## Connect over SSH
+
+Choose **Connect via SSH** on the Develop page and paste the command into a terminal on your computer. The project's code is in `/app`.
+
+## Use your own editor
+
+**Open in VS Code**, **Open in Cursor** and **Open in Zed** start the editor and connect it to the development environment over SSH. The editor runs on your computer. The files and the terminal are in the deployment.
+
+## Other editors
+
+Any editor that can work on a remote machine over SSH can connect. Copy the command with **Connect via SSH** and use its user and host in your editor's SSH settings. Open the folder `/app`.
+
+## Good to know
+
+- Keep your work in `/app`. It is the folder the components run from.
+- The terminal has the `alixea` command for status, logs and restarts. See [the alixea command](/development/cli).
+- The console's **Terminal** page opens a shell in the development environment, or in any component, without SSH.
+- Tools you need in every session go into `development.initCommands` in [alixea.yaml](/development/alixea-yaml).
+
+## See also
+
+- [AI chat and agents](/development/ai-chat)
+- [Git and builds](/development/git-and-builds)

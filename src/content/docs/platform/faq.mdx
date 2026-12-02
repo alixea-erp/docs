@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: Short answers to common questions about deployments, data, updates and development on Alixea.
+---
+
+## Deployments
+
+### Can I change the stage of a deployment?
+
+No. The stage is set when the deployment is created. To get the same data in another stage, [clone the deployment](/platform/deployments#clone-a-deployment) or [restore a backup into a new one](/platform/backups).
+
+### Does a disabled deployment keep its data?
+
+Yes. The disk stays as it is, and the deployment continues from there when you enable it.
+
+### Where is my data?
+
+In the region of the project. The deployment's **Setup** page shows the region. A project's region is set in its **Options** and applies to new deployments.
+
+### How do I get production data into a test deployment?
+
+Clone the production deployment, or restore one of its restore points into a staging or development deployment. See [Backups and restore](/platform/backups#restore-from-another-deployment).
+
+## Updates and changes
+
+### How does Odoo get updated?
+
+With **Update automatically** on, the deployment moves to new versions of Odoo and its module sets at night. See [Odoo on Alixea](/platform/odoo#automatic-updates).
+
+### Can I go back to an older version?
+
+Not directly. Versions only move forward. Restore a backup from before the update.
+
+### How does my code get to production?
+
+Push to the branch the production deployment follows. The deployment builds the commit and switches to it when the build works. See [Git and builds](/development/git-and-builds).
+
+### How do I roll back a bad push?
+
+Pin the deployment to an older commit on its **Repository & Git** page.
+
+## Development
+
+### Do I need a Dockerfile or a build pipeline?
+
+No. Each component brings its own image and build command. For system packages, use `initScript` or `preBuildScript` in [alixea.yaml](/development/alixea-yaml).
+
+### Can I use my own editor?
+
+Yes. VS Code, Cursor, Zed and any other editor that works over SSH can connect to a development deployment. See [Development environment](/development/environment).
+
+### Can I use my own AI agent?
+
+Yes. Run `alixea agents init` in the development environment. See [AI chat and agents](/development/ai-chat#your-own-ai-clients).
+
+### Can I run my own application next to Odoo?
+
+Yes. Add a [component](/development/components) to the project. It runs in the same deployment and can reach Odoo and the database over the internal network.

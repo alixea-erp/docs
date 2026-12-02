@@ -1,0 +1,57 @@
+---
+title: How Alixea works
+description: The building blocks of Alixea, which are projects, deployments, stages, components and add-ons.
+---
+
+Four ideas explain most of Alixea.
+
+## Project
+
+A project is one system, for example the ERP of one company. It has a GitHub repository with the code and a file named `alixea.yaml` that lists what the system runs.
+
+A project holds one or more deployments. In the project's **Options** you set the region where new deployments are created and the parent domain of their addresses.
+
+## Deployment
+
+A deployment is one running copy of the project. It has its own virtual server, its own disk and its own addresses. Nothing is shared between deployments, so a test in one never touches the data of another.
+
+A typical project has a production deployment that the company works in, and a development deployment where changes are made first.
+
+## Stage
+
+Every deployment has a stage. You choose it when you create the deployment and it does not change later.
+
+| Stage | What it is for |
+| --- | --- |
+| Development | Changing the system. It has a development environment with an editor, a terminal and an AI chat. Code changes show at once. |
+| Staging | Testing a finished change. It runs the code of a branch, built on every push. |
+| Production | Daily use. It runs the code of a branch, built on every push. |
+
+Only development deployments have the **Develop** page in the console.
+
+## Components and add-ons
+
+A component is a part of the system that runs your code or an application, for example Odoo. An add-on is a service the components use, for example the PostgreSQL database.
+
+Each one runs in its own container inside the deployment. They are listed in `alixea.yaml`:
+
+```yaml
+alixeaVersion: v1.0
+components:
+  - name: Odoo
+    identifier: odoo
+    package: https://github.com/alixea-erp/component-odoo#19.0
+addons:
+  - name: PostgreSQL
+    identifier: postgres
+    package: https://github.com/alixea-erp/addon-postgres#v18.7
+```
+
+When the file changes, the deployment shows pending changes. Nothing happens until someone applies them, with **Apply Changes** in the console or `alixea apply` in the development environment.
+
+## See also
+
+- [Deployments](/platform/deployments)
+- [Odoo on Alixea](/platform/odoo)
+- [Components](/development/components) and [add-ons](/development/add-ons)
+- [alixea.yaml](/development/alixea-yaml)

@@ -1,0 +1,111 @@
+/* Alixea's theme: the fonts and tokens of the console (client/src/index.css and client/src/theme.css of the platform) */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./fonts/ManropeLatin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./fonts/ManropeLatinExt.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Starlight is dark on :root and light under [data-theme='light'], the other way round from the console */
+:root {
+  --color-primary: #c8f7df;
+  --color-primary-contrast: #001209;
+  --color-secondary: #7bb583;
+  --color-grey: #adbcb1;
+  --color-grey-80: #4f5f56;
+  --color-grey-60: #0d291e;
+  --color-foreground: #edf4ed;
+  --color-background: #001a0f;
+
+  --sl-color-accent-high: var(--color-primary);
+  --sl-color-accent: var(--color-secondary);
+  --sl-color-text-invert: var(--color-primary-contrast);
+}
+
+:root[data-theme='light'] {
+  --color-primary: #096e4f;
+  --color-primary-contrast: #fff;
+  --color-secondary: #afd8a3;
+  --color-grey: #43544c;
+  --color-grey-80: #b2beb7;
+  --color-grey-60: #f0f5f1;
+  --color-foreground: #032017;
+  --color-background: #fdfefd;
+
+  --sl-color-accent-high: color-mix(in srgb, var(--color-primary) 30%, var(--color-foreground));
+  --sl-color-accent: var(--color-primary);
+  --sl-color-gray-7: color-mix(in srgb, var(--color-grey-60) 50%, var(--color-background));
+}
+
+:root,
+:root[data-theme='light'] {
+  --sl-color-white: var(--color-foreground);
+  --sl-color-gray-1: var(--color-foreground);
+  --sl-color-gray-2: color-mix(in srgb, var(--color-grey) 35%, var(--color-foreground));
+  --sl-color-gray-3: var(--color-grey);
+  --sl-color-gray-4: color-mix(in srgb, var(--color-grey) 50%, var(--color-grey-80));
+  --sl-color-gray-5: var(--color-grey-80);
+  --sl-color-gray-6: var(--color-grey-60);
+  --sl-color-black: var(--color-background);
+  --sl-color-accent-low: color-mix(in srgb, var(--color-primary) 15%, var(--color-background));
+
+  /* Tips are purple in Starlight, which belongs to no Alixea colour */
+  --sl-color-purple-low: var(--sl-color-accent-low);
+  --sl-color-purple: var(--sl-color-accent);
+  --sl-color-purple-high: var(--sl-color-accent-high);
+
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-bg-sidebar: var(--sl-color-bg);
+  --sl-color-bg-inline-code: var(--sl-color-gray-6);
+  --sl-color-hairline: var(--sl-color-gray-6);
+  --sl-color-hairline-light: var(--sl-color-gray-6);
+  --sl-color-hairline-shade: var(--sl-color-gray-6);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 700;
+}
+
+.title-wrapper {
+  align-items: center;
+  gap: 18px;
+}
+
+.site-title > img {
+  width: auto;
+  height: 22px;
+}
+
+.element-icon {
+  height: 28px !important;
+  width: 28px !important;
+}
+
+/* Icons of components, add-ons and starter kits in the sidebar (set on the links by src/elements/page.ts) */
+.sidebar a[data-element]::before {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: 0.5em;
+  vertical-align: -0.2em;
+  background: var(--element-icon) center / contain no-repeat;
+}

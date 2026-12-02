@@ -1,0 +1,106 @@
+---
+title: AI chat and agents
+description: How to use the AI chat of a development deployment, and how to connect your own AI clients through the MCP server of the development environment.
+---
+
+A development deployment has an AI chat in the console. You describe a change, and an agent edits the code in the development environment. Your own AI clients can work there too, with the same tools.
+
+## The AI chat
+
+Open a development deployment, go to **Develop** and choose **Prompt** at the top. The chat opens next to the preview. Staging and production deployments have no **Develop** page and no chat.
+
+Write what to build or change and press Enter. Shift+Enter adds a new line. The agent is OpenCode, which runs in the development environment. It reads and edits the files in `/app` and runs commands. When a run that changed files ends, the preview reloads.
+
+- **Stop** ends a run.
+- When the agent asks a question, it shows above the input and the run waits for your answer.
+- The agent works on the same code as you and your teammates, and it can push with Git as the deployment's git user. See [Git and builds](/development/git-and-builds).
+
+### Several chats
+
+The **+** button next to the chat list starts a new chat. Chats run at the same time. The list marks a running chat with "(running)", and **Develop** in the sidebar shows how many chats run.
+
+You see only your own chats. All chats of a deployment change the same files, so give chats that run together separate tasks.
+
+### Attachments
+
+Add files with the **+** button under the input, or paste or drop them. A message takes up to 5 files of up to 5 MB each.
+
+| File | What the agent gets |
+| --- | --- |
+| PNG, JPEG, GIF or WebP image, PDF | The file itself. The model reads it. |
+| Text file | Its text. |
+| Anything else | The file is saved in the development environment, and the agent is told where. |
+
+### Model
+
+The menu next to **Send** chooses the model for your next message. Your browser remembers the choice.
+
+### What you see of a run
+
+- Each tool call is one row, such as a file the agent read or a command it ran.
+- A row that changed files says how many, and opens to the list of files with their changes.
+- A finished command says **Success** or **Failed** with its exit code.
+- The last line of a turn shows the model, the cost and the time it took.
+
+### When the deployment is stopped
+
+You can read your chats, but not send. The input says "The deployment is stopped. Start it to continue the chat."
+
+### Billing
+
+AI use in the chat is billed to the account. When the balance is used up, the chat says **Balance is used up** and takes no new messages until funds are added.
+
+## Your own AI clients
+
+### The MCP server
+
+Every development environment has an MCP server at `http://core.alixea/mcp`. It answers only the development environment. You cannot reach it from your own machine or from another component's container.
+
+| Tool | What it does |
+| --- | --- |
+| `deployment_status` | What runs, what is broken, and which `alixea.yaml` changes are not applied yet. |
+| `describe` | Addresses, environment variables and where they come from. |
+| `logs` | Recent log lines of a component. |
+| `events` | Why a container restarted or did not start. |
+| `exec` | Runs a command in a component's container. |
+| `restart` | Restarts a component. |
+| `apply` | Applies the pending changes of `alixea.yaml`. |
+| `components` | Components and add-ons you can add, with their versions. |
+| `search_docs` | Searches this documentation. |
+
+The tools do what the `alixea` commands of the same name do. See the [CLI reference](/development/cli). The server also sends instructions on how to work in an Alixea deployment. The same text is in `/etc/alixea/AGENTS.md`.
+
+### Set up a client
+
+The built-in OpenCode is set up already. For a client you bring along, run this in the development environment:
+
+```sh
+alixea agents init
+```
+
+It adds the MCP server to Claude Code, Codex, Gemini CLI and VS Code. It also points Claude Code, Codex and Gemini CLI at the instructions in `/etc/alixea/AGENTS.md`. Existing settings are kept. Restart the client afterwards.
+
+- The command also runs each time the development environment starts.
+- Each client is set up once. If you remove the MCP server from a client, it stays removed. `--force` sets up every client again.
+- `--project` also writes `AGENTS.md` and `.cursor/mcp.json` into the project, for clients that run on your own machine, such as Cursor.
+
+### AGENTS.md files
+
+- The `AGENTS.md` in the root of a new project's repository tells an agent that the project runs on Alixea and where to look. A repository that already has one keeps its own.
+- A component's folder can have its own `AGENTS.md`, with instructions for that framework or app. It comes with the component.
+- `/etc/alixea/AGENTS.md` in the development environment holds the instructions of the platform itself.
+
+The first two are files in your repository. Edit them to fit your project.
+
+### MCP servers of components
+
+Some components bring an MCP server of their own. Metabase and n8n do. The server is named after the component's identifier, and the development environment reaches it at `http://core.alixea/mcp/<identifier>`. The component's credentials are added on the way and never reach the development environment.
+
+The built-in agent sees these tools as `<identifier>_<tool>`, for example `metabase_` followed by the tool's name. It gets them when the component is applied. Other clients get them with `alixea agents init` and a restart of the client.
+
+## See also
+
+- [The development environment](/development/environment)
+- [CLI reference](/development/cli)
+- [Git and builds](/development/git-and-builds)
+- [AI gateway](/development/ai-gateway)

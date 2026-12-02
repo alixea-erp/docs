@@ -1,0 +1,150 @@
+---
+title: Backups and restore
+description: How automatic backups and snapshots work, what a restore point holds, and how to restore one into the same deployment, another deployment or a new one.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+Alixea copies the whole disk of a deployment into a restore point. You can bring the deployment back to that moment, or start a new deployment from it.
+
+## Backups, snapshots and restore points
+
+| Name          | What it is                                 | How long it is kept                   |
+| ------------- | ------------------------------------------ | ------------------------------------- |
+| Backup        | A copy Alixea takes on its own, once a day | For the time you choose, then deleted |
+| Snapshot      | A copy you take by hand                    | Until you delete it                   |
+| Restore point | A backup or a snapshot                     |                                       |
+
+Open the deployment and go to the **Backups** page. It has the **Automatic Backups** card, the **Snapshots** card and the **Restore Points** list.
+
+The **Snapshots** tab of the project lists the snapshots of all its deployments, also of deleted ones.
+
+Turning on backups, taking snapshots and restoring need a paid plan. Without one you still see your restore points and can delete them. Every kept backup and snapshot is billed by the size of the deployment's disk.
+
+## What a restore point holds
+
+- The whole disk: the data of every component and add-on. In a development deployment also the code and the home directory of the development environment.
+- The list of components and their versions.
+- The component settings: environment variables and configuration values.
+- In staging and production, the commit the components ran.
+
+A restore does not change the name, the size or the domains of a deployment. The disk never gets smaller. If the disk of the restore point was larger, the deployment gets that size.
+
+## Turn on automatic backups
+
+<Steps>
+
+1. Open the deployment and go to the **Backups** page.
+2. In the **Automatic Backups** card, pick a time under **Keep each backup for**.
+
+</Steps>
+
+| Choice       | What is kept                                                                     |
+| ------------ | -------------------------------------------------------------------------------- |
+| **Off**      | No backups are taken.                                                            |
+| **1 week**   | One backup a day, for 7 days.                                                    |
+| **4 weeks**  | One backup a day, for 28 days.                                                   |
+| **6 months** | One backup a day for 30 days. After that the first backup of each month stays.   |
+| **1 year**   | The same, with the monthly backups kept for 1 year.                              |
+| **2 years**  | The same, with the monthly backups kept for 2 years.                             |
+
+The list shows each one as **Daily backup** or **Monthly backup**, with the date it is kept until.
+
+:::caution
+A shorter time deletes the backups that are older than it at once, and **Off** deletes all of them. The console shows how many and asks first. Deleted backups cannot be recovered. Snapshots are not touched.
+:::
+
+## Take a snapshot
+
+<Steps>
+
+1. On the **Backups** page, select **Take Snapshot…** in the **Snapshots** card.
+2. Change the name if you like and add a description.
+3. Select **Take Snapshot**.
+
+</Steps>
+
+A running deployment keeps running while the snapshot is taken.
+
+A deployment can have 50 snapshots. Delete old ones to take new ones.
+
+## Restore into the same deployment
+
+<Steps>
+
+1. In **Restore Points**, select **Restore** on the restore point, then **Restore into this deployment**.
+2. Read the dialog. It lists what the restore changes.
+3. Set the options from the table below.
+4. If the deployment is stopped, select **Restore This Deployment**. It stays stopped until you start it.
+
+   If it is running, select **Restart and Restore**, then **Confirm Restore**. The deployment stops, is restored and starts again.
+
+</Steps>
+
+| Option                             | What it does                                                                                                                                                          |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Snapshot This Deployment First** | On by default. Takes a snapshot of the current state before the restore, so you can undo it. Not available when the deployment already has 50 snapshots.              |
+| **Restore settings**               | Shown when the component settings differ from the restore point. Off: the settings stay as they are now. On: the settings come from the restore point.                |
+
+What you lose:
+
+- Everything that changed on the disk since the restore point. The old disk is deleted. The snapshot taken first is the only way back.
+- In a development deployment this includes uncommitted changes, local commits, stashes and your home directory. Push what you want to keep first.
+- The data of a component you added after the restore point. The restored disk has none for it.
+
+A component you removed after the restore point comes back with its data.
+
+A staging or production deployment is then pinned to the commit it ran at the restore point. It no longer follows its branch until you change that. See [Git and builds](/development/git-and-builds).
+
+If a restore fails, the data and settings of the deployment are not changed. You can try again.
+
+## Restore from another deployment
+
+You can replace a deployment with a restore point of another deployment in the same project. This is how you bring production data into a staging or development deployment.
+
+<Steps>
+
+1. Open the deployment you want to replace and go to the **Backups** page.
+2. In **Restore Points**, pick the other deployment under **Show from**.
+3. Select **Restore** on the restore point, then **Restore into this deployment**.
+
+</Steps>
+
+Everything on the disk is replaced with the data of the other deployment. The component settings come from the restore point too, because the data was made with them. The name, the domains and the disk size stay.
+
+## Create a new deployment from a restore point
+
+<Steps>
+
+1. On the **Backups** page, select **Restore** on the restore point, then **Restore into a new deployment**. For a snapshot you can also select **Restore…** on the **Snapshots** tab of the project.
+2. On the **Restore to New Deployment** page, set the name, the stage and the size. The component settings start from those of the restore point. Changing them may break the restored deployment.
+3. Select **Restore to New Deployment**.
+
+</Steps>
+
+The new deployment is created in the same project and region. It gets the disk size of the restore point and starts when the restore is done. The deployment the restore point came from is not touched. It may even be deleted already.
+
+## Restore across stages
+
+A development deployment runs the working copy on its disk. Staging and production run a build of a commit. This decides what a restore across stages brings along.
+
+| Restore point of      | Restored into         | What happens                                                                                                                                                                                         |
+| --------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Development           | Development           | Data and working copy are restored.                                                                                                                                                                  |
+| Staging or production | Staging or production | The data is restored. The deployment runs the commit of the restore point.                                                                                                                           |
+| Staging or production | Development           | The data is restored. The code is a fresh checkout of a branch. An existing deployment loses its working copy and home directory.                                                                    |
+| Development           | Staging or production | Allowed, with a warning. The working copy is not restored. The deployment builds the latest commit of its branch, which may not be the code the data was made with.                                  |
+
+Cloning is stricter. A development deployment can only be cloned as a development deployment.
+
+## Delete restore points
+
+- Select **Delete** on a restore point in **Restore Points**.
+- When you delete a deployment, its backups are deleted with it. Its snapshots stay on the **Snapshots** tab of the project and are still billed. Tick **Also delete the snapshots** in the delete dialog to remove them too.
+- When you delete a project, the snapshots it still has are deleted with it.
+
+## See also
+
+- [Storage](/platform/storage)
+- [Deployments](/platform/deployments)
+- [Git and builds](/development/git-and-builds)

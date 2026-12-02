@@ -1,0 +1,184 @@
+---
+title: AI gateway
+description: How code in a deployment calls OpenAI and Anthropic models through the Alixea AI gateway without its own API keys.
+---
+
+import AiModels from '../../../components/AiModels.astro';
+
+Every deployment has an AI gateway. Your code calls it with the OpenAI or the Anthropic API and needs no key from a
+provider. The use is charged to the account that owns the deployment.
+
+The AI chat in the console and OpenCode in the development environment already use the gateway. So do the Odoo, n8n
+and Metabase components. You set up nothing for them. See [AI chat](/development/ai-chat).
+
+## Connection details
+
+| What | Value |
+| --- | --- |
+| Address | `http://core.alixea/ai-core-proxy` |
+| Token | One per deployment |
+
+The address works only inside the deployment, from any component and from the development environment. Your laptop
+and other machines cannot reach it.
+
+The token is new every time the deployment starts. It is valid only while that deployment runs. Read it from the
+environment. Do not write it into code or commit it.
+
+### In a component
+
+A component gets the address and the token through two placeholders. Put them in environment values of the component
+in `alixea.yaml`, under any names you like:
+
+```yaml
+components:
+  - name: Node.js
+    identifier: api
+    package: https://github.com/alixea-erp/component-nodejs#v26
+    env:
+      include:
+        - name: AI_GATEWAY_URL
+          value: '{alixea-ai-gateway-url}'
+        - name: AI_GATEWAY_TOKEN
+          value: '{alixea-ai-gateway-token}'
+```
+
+| Placeholder | Value |
+| --- | --- |
+| `{alixea-ai-gateway-url}` | `http://core.alixea/ai-core-proxy` |
+| `{alixea-ai-gateway-token}` | The token of this deployment |
+
+Alixea fills them in when the deployment starts, in every stage. They also work in a value you set on the
+**Environment** page of the deployment. A value can hold more than the placeholder, such as
+`{alixea-ai-gateway-url}/openai/v1`.
+
+The Odoo component has them already, as `ALIXEA_AI_URL` and `ALIXEA_AI_TOKEN`.
+
+### In the development environment
+
+The terminal of the development environment has these variables:
+
+| Variable | Value |
+| --- | --- |
+| `ALIXEA_AI_API_BASE_URL` | `http://core.alixea/ai-core-proxy/v1` |
+| `ALIXEA_AI_TOKEN` | The token of this deployment |
+
+:::caution
+`ALIXEA_AI_API_BASE_URL` ends with `/v1`. `{alixea-ai-gateway-url}` does not. Check which one you have before you add
+a path.
+:::
+
+## URL formats
+
+Add the path of the API you call to the gateway address.
+
+| Base url | API | Endpoints |
+| --- | --- | --- |
+| `<gateway>/openai/v1` | OpenAI | `chat/completions`, `completions`, `embeddings`, `responses`, and `GET models` |
+| `<gateway>/anthropic` | Anthropic | `v1/messages`, `v1/messages/count_tokens`, and `GET v1/models` |
+| `<gateway>/v1` | Picked from the `model` in the request | `chat/completions`, `completions`, `embeddings`, `responses`, `messages`, `messages/count_tokens` |
+
+`<gateway>` is the gateway address.
+
+- Claude models take only the Anthropic Messages API. An OpenAI-format request with a Claude model gets HTTP 400.
+- Kimi, GLM and Qwen models work only on `<gateway>/v1`, with the OpenAI endpoints.
+- Any other OpenAI path gets HTTP 404.
+- Streaming works as with the provider.
+- File uploads are not supported.
+
+## Authentication
+
+Send the token in one of these ways:
+
+- An `Authorization: Bearer <token>` header
+- An `x-api-key: <token>` header
+- A `?key=<token>` query parameter
+
+The OpenAI and Anthropic SDKs do this when you pass the token as the API key.
+
+## Examples
+
+The examples read `AI_GATEWAY_URL` and `AI_GATEWAY_TOKEN`, set as shown under [In a component](#in-a-component).
+
+### OpenAI SDK
+
+```ts
+import OpenAI from 'openai';
+
+const openai = new OpenAI({
+  apiKey: process.env.AI_GATEWAY_TOKEN,
+  baseURL: `${process.env.AI_GATEWAY_URL}/openai/v1`,
+});
+
+const response = await openai.chat.completions.create({
+  model: 'gpt-6.2-sol',
+  messages: [{ role: 'user', content: 'Say hello.' }],
+});
+```
+
+In the development environment, pass `process.env.ALIXEA_AI_TOKEN` as the key and
+`process.env.ALIXEA_AI_API_BASE_URL` as the `baseURL`, with nothing added.
+
+### Anthropic SDK
+
+```ts
+import Anthropic from '@anthropic-ai/sdk';
+
+const anthropic = new Anthropic({
+  apiKey: process.env.AI_GATEWAY_TOKEN,
+  baseURL: `${process.env.AI_GATEWAY_URL}/anthropic`,
+});
+
+const message = await anthropic.messages.create({
+  model: 'claude-sonnet-5-5',
+  max_tokens: 1024,
+  messages: [{ role: 'user', content: 'Say hello.' }],
+});
+```
+
+### curl
+
+```bash
+curl http://core.alixea/ai-core-proxy/openai/v1/chat/completions \
+  -H "Authorization: Bearer $AI_GATEWAY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.2-sol",
+    "messages": [{"role": "user", "content": "Say hello."}]
+  }'
+```
+
+## Supported models
+
+Send the model id exactly as listed.
+
+<AiModels />
+
+A model that is not supported gets HTTP 403 with `Model ... is currently not supported.`
+
+## Billing and limits
+
+AI use through the gateway is charged to the account that owns the deployment. This covers your own code, the AI
+chat and OpenCode alike.
+
+| Limit | What happens |
+| --- | --- |
+| 100 requests per minute for each deployment | HTTP 429 |
+| The account cannot pay for more AI use | HTTP 402 with an `error` that says why |
+| File uploads | HTTP 400 with `File uploads are not supported.` |
+
+The gateway also changes two things in a request:
+
+- It removes `service_tier` from OpenAI requests.
+- It passes on only some `anthropic-beta` flags and drops the rest.
+
+## Good practice
+
+- Call the gateway from server-side code. Never give the token to a browser.
+- Use the placeholders. Do not copy the token from another deployment: it does not work there.
+- Handle HTTP 402 and 429 in an app that calls AI all the time, so it fails in a clear way.
+
+## See also
+
+- [AI chat](/development/ai-chat)
+- [alixea.yaml](/development/alixea-yaml#placeholders)
+- [The development environment](/development/environment)
